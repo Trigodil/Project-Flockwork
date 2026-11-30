@@ -237,10 +237,7 @@ def launch_swarm(context, *args, **kwargs):
         output='screen',
     ))
 
-    # Global layer, computes each drone's target from the swarm's current
-    # collective shape vs a target density, individual PID control in each
-    # controller node above is unchanged and just chases whatever target
-    # this publishes.
+    # Global layer, picks each drone's target from a target density.
     if use_mean_field:
         orbit_speed = float(LaunchConfiguration('orbit_speed').perform(context))
         actions.append(Node(

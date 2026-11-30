@@ -69,7 +69,7 @@ private:
     return density;
   }
 
-  // Rotates each target blob around the domain center when orbit_speed is nonzero.
+  // Rotates about the origin.
   void updateRotatedTargets()
   {
     const double angle = orbit_speed_ * (now() - start_time_).seconds();
@@ -102,7 +102,7 @@ private:
       for (int gj = 0; gj < grid_steps_; ++gj) {
         const double gy = domain_min_ + (gj + 0.5) * step;
 
-        // Nearest drone owns this cell, that is the Voronoi partition.
+        // Nearest drone owns this cell.
         size_t nearest = 0;
         double best_d2 = std::numeric_limits<double>::max();
         for (size_t i = 0; i < n; ++i) {

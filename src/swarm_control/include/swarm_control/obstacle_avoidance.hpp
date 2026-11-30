@@ -63,6 +63,7 @@ public:
       const double clearance = dist - obs.radius - safety_margin_;
       if (clearance < 0.0 && safety_margin_ > 0.0) {
         // Zero at the margin edge, unbounded at the surface, so no kick on entry.
+        // Fingers crossed :kekw:
         const double depth = std::min(-clearance / safety_margin_, 0.999);
         const double magnitude =
           std::min(radial_gain_ * safety_margin_ * depth / (1.0 - depth), EMERGENCY_CAP);
@@ -122,7 +123,7 @@ public:
     return cmd;
   }
 
-  // Removes only the inward excess, tangential motion is left untouched.
+  // Removes only the inward excess.
   static Eigen::Vector2d capInwardSpeed(
     Eigen::Vector2d cmd, const Eigen::Vector2d & outward, double clearance, double max_decel)
   {

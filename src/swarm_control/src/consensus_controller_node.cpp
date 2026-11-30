@@ -43,7 +43,7 @@ public:
     // interaction_range must stay below the inter-group gap or separation never switches off.
     neighbor_names_ = declare_parameter("neighbor_names", std::vector<std::string>{});
     // X3 rotors need >=~0.71m center-to-center (0.256m offset + 0.1m radius each);
-    // min_safe_distance must stay above that.
+    // min_safe_distance must stay above that, or the props start holding hands.
     interaction_range_ = declare_parameter("interaction_range", 2.5);
     desired_spacing_ = declare_parameter("desired_spacing", 1.5);
     min_safe_distance_ = declare_parameter("min_safe_distance", 0.9);
@@ -221,7 +221,7 @@ private:
       for (size_t i = 0; i < slots.size(); ++i) {
         assigned[i] = slots[assignment[i]];
       }
-      slots = assigned;
+      slots = std::move(assigned);
     }
     from_swarm_slots_ = blend && !swarm_slots_.empty() ? blendedSlots(transitionProgress()) : slots;
     swarm_slots_ = slots;
@@ -242,6 +242,7 @@ private:
       std::max(formation_transition_time_, 1.5 * longest_path / formation_transition_speed_) :
       formation_transition_time_;
     transition_start_ = now();
+    slots_settled_ = false;
     updateSlotBlend();
     RCLCPP_INFO(get_logger(), "formation set to '%s'", shape.c_str());
     return true;
@@ -267,10 +268,13 @@ private:
 
   void updateSlotBlend()
   {
-    if (swarm_slots_.empty()) {
+    // Slots stop moving once the transition ends (O(n^2) btw)
+    if (swarm_slots_.empty() || slots_settled_) {
       return;
     }
-    const auto slots = blendedSlots(transitionProgress());
+    const double progress = transitionProgress();
+    slots_settled_ = progress >= 1.0;
+    const auto slots = blendedSlots(progress);
     own_slot_ = slots[swarm_index_];
     for (size_t i = 0; i < neighbor_slots_.size(); ++i) {
       neighbor_slots_[i] = slots[neighbor_indices_[i]];
@@ -354,6 +358,7 @@ private:
     Eigen::Vector2d separation = Eigen::Vector2d::Zero();
     Eigen::Vector2d emergency = Eigen::Vector2d::Zero();
     std::vector<Eigen::Vector2d> neighbor_points;
+    neighbor_points.reserve(neighbors_.size());
     int moving_drones = own_velocity.norm() > active_speed_threshold_ ? 1 : 0;
     Eigen::Vector2d sum_velocity = Eigen::Vector2d::Zero();
     Eigen::Vector2d sum_accel = Eigen::Vector2d::Zero();
@@ -371,7 +376,7 @@ private:
       if (!nb.have_measurement) {
         continue;
       }
-      // Dead reckon through latency using the last broadcast velocity.
+      // Dead reckon through latency.
       const double dt_since = (current_time - nb.last_measurement_time).seconds();
       const Eigen::Vector2d predicted_position = nb.position + nb.velocity * dt_since;
       neighbor_points.push_back(predicted_position);
@@ -411,8 +416,7 @@ private:
         }
       }
 
-      // Predict closest approach from current velocities, sidestep early if it's a hit.
-      // Skipped inside the barrier band, the barrier already owns that case.
+      // Sidestep early on a predicted hit. Skipped inside the barrier band, the barrier already owns that case.
       const Eigen::Vector2d rel_vel = own_velocity - nb.velocity;
       const double rel_speed_sq = rel_vel.squaredNorm();
       if (dist >= spacing_inner && rel_speed_sq > 1e-6) {
@@ -527,6 +531,7 @@ private:
     last_cmd_ = cmd;
 
     // The velocity plugin takes body-frame commands.
+    // Mix up the frames and the swarm goes sightseeing, hopefully not into a wall.
     const double cos_yaw = std::cos(own_yaw_);
     const double sin_yaw = std::sin(own_yaw_);
     geometry_msgs::msg::Twist cmd_msg;
@@ -578,6 +583,7 @@ private:
   double formation_gain_, formation_deadband_, formation_transition_time_;
   double formation_transition_speed_;
   double transition_duration_ = 0.0;
+  bool slots_settled_ = false;
   int64_t swarm_index_, num_drones_;
   std::vector<int64_t> neighbor_indices_;
   Eigen::Vector2d own_slot_ = Eigen::Vector2d::Zero();

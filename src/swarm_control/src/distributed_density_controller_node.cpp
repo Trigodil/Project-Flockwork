@@ -94,8 +94,7 @@ private:
       for (int gj = 0; gj < grid_steps_; ++gj) {
         const double gy = domain_min_ + (gj + 0.5) * step;
 
-        // Is this cell ours? Only correct if neighbor_names_ covers
-        // everyone who could actually border our cell, see file header.
+        // Only correct if neighbor_names_ covers everyone who could border our cell.
         double own_d2 = std::pow(gx - own_position_.x, 2) + std::pow(gy - own_position_.y, 2);
         bool cell_is_ours = true;
         for (size_t i = 0; i < neighbor_positions_.size(); ++i) {

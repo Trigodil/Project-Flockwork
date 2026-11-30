@@ -76,6 +76,7 @@ inline std::vector<Eigen::Vector2d> spreadSlots(
 }
 
 // result[i] is drone i's slot in next, min total squared distance (CAPT).
+// Hungarian is O(n^3), do not launch 500 drones.
 inline std::vector<int> assignSlots(
   const std::vector<Eigen::Vector2d> & current, const std::vector<Eigen::Vector2d> & next)
 {
