@@ -11,7 +11,7 @@ from rclpy.node import Node
 from geometry_msgs.msg import Point
 from std_msgs.msg import String
 
-SHAPES = ('grid', 'line', 'column', 'v')
+SHAPES = ('grid', 'line', 'column', 'v', 'scatter')
 
 
 class SwarmCommander(Node):

@@ -58,6 +58,10 @@ Rows of up to ceil(sqrt(N)) drones, the default shape.
 
 ![Column to grid](docs/media/commands/grid.gif)
 
+### formation scatter
+
+Even ring of radius 3x desired_spacing, wider for large swarms so neighbors on the ring stay desired_spacing apart.
+
 ## How a switch works
 
 1. Every drone receives the new shape name on /swarm/formation.
